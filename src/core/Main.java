@@ -13,22 +13,10 @@ public class Main {
 
     public static void main(String[] args) {
 
-        Random r = new Random(82731);
-        System.out.println(r.nextInt());
-        System.out.println(r.nextInt());
-        System.out.println(r.nextInt());
-        System.out.println(r.nextInt());
-
-        r = new Random(82731);
-        System.out.println(r.nextInt());
-
-
         TERenderer ter = new TERenderer();
         ter.initialize(WIDTH, HEIGHT);
+        TETile[][] world = new World(WIDTH, HEIGHT, 1000).ourWorld;
 
-// Create and fill grid of tiles (all null to begin with).
-// Omitted: Code to fill the grid with tiles.
-        TETile[][] world = new TETile[WIDTH][HEIGHT];
         for (int x = 0; x < WIDTH; x++) {
             for (int y = 0; y < HEIGHT; y++) {
                 world[x][y] = Tileset.WALL;
