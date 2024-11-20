@@ -15,7 +15,7 @@ public class World {
     int occupied;
     Queue<Node> vertices;
 
-    public World(int width, int height, int seed) {
+    public World(int width, int height, long seed) {
         WIDTH = width;
         HEIGHT = height;
         ourWorld = new TETile[WIDTH][HEIGHT];
@@ -75,26 +75,10 @@ public class World {
         return length;
     }
 
-    private boolean valid(int x, int y , int roomX, int roomY) {
-        if (x + roomX <= WIDTH && y + roomY <= HEIGHT) {
-            for (int i = 0; i < roomX; i++) {
-                for (int j = 0; j < roomY; j++) {
-                    if (ourWorld[x + i][y + j] == Tileset.FLOOR) {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        } else {
-            return false;
-        }
-    }
 
     private void generatePath(Node curr) {
         if (!vertices.isEmpty()) {
             Node prev = vertices.poll();
-            ourWorld[prev.x][prev.y] = Tileset.FLOWER;
-            // Generate the path using A*
             List<Node> path = aStarPath(prev.x, prev.y, curr.x, curr.y);
             if (path != null) {
                 for (Node node : path) {
@@ -127,7 +111,6 @@ public class World {
                 nodes[x][y] = new Node(x, y);
             }
         }
-
         Node startNode = nodes[startX][startY];
         Node goalNode = nodes[goalX][goalY];
         PriorityQueue<Node> openList = new PriorityQueue<>();
@@ -143,35 +126,25 @@ public class World {
             if (current.x == goalX && current.y == goalY) {
                 return reconstructPath(current);
             }
-
             closedList.add(current);
-
             for (Node neighbor : getNeighbors(nodes, current)) {
-                if (closedList.contains(neighbor)) {
+                if (closedList.contains(neighbor) || !isWalkable(neighbor.x, neighbor.y)) {
                     continue;
                 }
-
                 double tentativeG = current.g + 1; // Assuming uniform cost
-
                 if (tentativeG < neighbor.g) {
                     neighbor.parent = current;
                     neighbor.g = tentativeG;
                     neighbor.h = heuristic(neighbor, goalNode);
                     neighbor.f = neighbor.g + neighbor.h;
-
                     if (!openList.contains(neighbor)) {
                         openList.add(neighbor);
                     }
                 }
             }
         }
-        return null; // No path found
+        return null;
     }
-
-    private double heuristic(Node a, Node b) {
-        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    }
-
     private List<Node> getNeighbors(Node[][] nodes, Node node) {
         List<Node> neighbors = new ArrayList<>();
         int[][] directions = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}; // Up, right, down, left
@@ -194,5 +167,25 @@ public class World {
         }
         Collections.reverse(path);
         return path;
+    }
+    private boolean valid(int x, int y , int roomX, int roomY) {
+        if (x + roomX <= WIDTH && y + roomY <= HEIGHT) {
+            for (int i = 0; i < roomX; i++) {
+                for (int j = 0; j < roomY; j++) {
+                    if (ourWorld[x + i][y + j] == Tileset.FLOOR) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        } else {
+            return false;
+        }
+    }
+    private double heuristic(Node a, Node b) {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    }
+    private boolean isWalkable(int x, int y) {
+        return (x != 0 && y != 0 && y != HEIGHT && x != WIDTH);
     }
 }
