@@ -1,10 +1,10 @@
 package core;
 
+import edu.princeton.cs.algs4.WeightedQuickUnionUF;
 import tileengine.TETile;
 import tileengine.Tileset;
 
-import java.util.ArrayList;
-import java.util.Random;
+import java.util.*;
 
 public class World {
     TETile[][] ourWorld;
@@ -13,19 +13,18 @@ public class World {
     int HEIGHT;
     int total;
     int occupied;
-    ArrayList<Integer> roomCode;
+    Queue<Node> vertices;
 
     public World(int width, int height, int seed) {
         WIDTH = width;
         HEIGHT = height;
         ourWorld = new TETile[WIDTH][HEIGHT];
-        roomCode = new ArrayList<>();
         r = new Random(seed);
+        vertices = new PriorityQueue<>();
         occupied = 0;
         total = WIDTH * HEIGHT;
         fillEmpty();
         generateRooms();
-        generatePaths();
     }
 
     private void fillEmpty() {
@@ -39,7 +38,7 @@ public class World {
      * Use r.nextInt to choose which place we want to create a new room
      */
     private void generateRooms() {
-        while (occupied < total / 1.25) {
+        while (occupied < total / 2) {
             generateOneRoom();
         }
     }
@@ -59,17 +58,19 @@ public class World {
                     ourWorld[x + i][y + j] = Tileset.FLOOR;
                 }
             }
-            roomCode.add(XYtoInt(x, y));
+            Node curr = new Node(x + 1, y + 1);
+            generatePath(curr);
+            vertices.add(curr);
         }
-        occupied += roomX * roomY;
+        occupied += (roomX - 2) * (roomY - 2);
     }
     /**
      *
      */
     private int roomLength() {
-        int length = Math.floorMod(r.nextInt(), 8);
+        int length = Math.floorMod(r.nextInt(), 10);
         while (length > 10 || length < 6) {
-            length = Math.floorMod(r.nextInt(), 8);
+            length = Math.floorMod(r.nextInt(), 10);
         }
         return length;
     }
@@ -89,10 +90,109 @@ public class World {
         }
     }
 
-    private void generatePaths() {
-
+    private void generatePath(Node curr) {
+        if (!vertices.isEmpty()) {
+            Node prev = vertices.poll();
+            ourWorld[prev.x][prev.y] = Tileset.FLOWER;
+            // Generate the path using A*
+            List<Node> path = aStarPath(prev.x, prev.y, curr.x, curr.y);
+            if (path != null) {
+                for (Node node : path) {
+                    if (ourWorld[node.x][node.y] != Tileset.FLOOR) {
+                        ourWorld[node.x][node.y] = Tileset.FLOOR;
+                        if (ourWorld[node.x + 1][node.y] != Tileset.FLOOR) {
+                            ourWorld[node.x + 1][node.y] = Tileset.WALL;
+                        }
+                        if (ourWorld[node.x - 1][node.y] != Tileset.FLOOR) {
+                            ourWorld[node.x - 1][node.y] = Tileset.WALL;
+                        }
+                        if (ourWorld[node.x][node.y + 1] != Tileset.FLOOR) {
+                            ourWorld[node.x][node.y + 1] = Tileset.WALL;
+                        }
+                        if (ourWorld[node.x][node.y - 1] != Tileset.FLOOR) {
+                            ourWorld[node.x][node.y - 1] = Tileset.WALL;
+                        }
+                    }
+                }
+            } else {
+                System.out.println("No path found between (" + prev.x + ", " + prev.y + ") and (" + curr.x + ", " + curr.y + ")");
+            }
+        }
     }
-    private int XYtoInt(int x, int y) {
-        return x + WIDTH * y;
+
+    public List<Node> aStarPath(int startX, int startY, int goalX, int goalY) {
+        Node[][] nodes = new Node[WIDTH][HEIGHT];
+        for (int x = 0; x < WIDTH; x++) {
+            for (int y = 0; y < HEIGHT; y++) {
+                nodes[x][y] = new Node(x, y);
+            }
+        }
+
+        Node startNode = nodes[startX][startY];
+        Node goalNode = nodes[goalX][goalY];
+        PriorityQueue<Node> openList = new PriorityQueue<>();
+        Set<Node> closedList = new HashSet<>();
+
+        startNode.g = 0;
+        startNode.h = heuristic(startNode, goalNode);
+        startNode.f = startNode.g + startNode.h;
+        openList.add(startNode);
+
+        while (!openList.isEmpty()) {
+            Node current = openList.poll();
+            if (current.x == goalX && current.y == goalY) {
+                return reconstructPath(current);
+            }
+
+            closedList.add(current);
+
+            for (Node neighbor : getNeighbors(nodes, current)) {
+                if (closedList.contains(neighbor)) {
+                    continue;
+                }
+
+                double tentativeG = current.g + 1; // Assuming uniform cost
+
+                if (tentativeG < neighbor.g) {
+                    neighbor.parent = current;
+                    neighbor.g = tentativeG;
+                    neighbor.h = heuristic(neighbor, goalNode);
+                    neighbor.f = neighbor.g + neighbor.h;
+
+                    if (!openList.contains(neighbor)) {
+                        openList.add(neighbor);
+                    }
+                }
+            }
+        }
+        return null; // No path found
+    }
+
+    private double heuristic(Node a, Node b) {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    }
+
+    private List<Node> getNeighbors(Node[][] nodes, Node node) {
+        List<Node> neighbors = new ArrayList<>();
+        int[][] directions = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}; // Up, right, down, left
+
+        for (int[] dir : directions) {
+            int newX = node.x + dir[0];
+            int newY = node.y + dir[1];
+            if (newX >= 0 && newX < WIDTH && newY >= 0 && newY < HEIGHT) {
+                neighbors.add(nodes[newX][newY]);
+            }
+        }
+        return neighbors;
+    }
+
+    private List<Node> reconstructPath(Node current) {
+        List<Node> path = new ArrayList<>();
+        while (current != null) {
+            path.add(current);
+            current = current.parent;
+        }
+        Collections.reverse(path);
+        return path;
     }
 }
