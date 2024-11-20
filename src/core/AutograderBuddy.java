@@ -19,9 +19,14 @@ public class AutograderBuddy {
      */
     public static TETile[][] getWorldFromInput(String input) {
 
-        // Optional: Complete this method if you are submitting to the autograder
-
-        throw new RuntimeException("Please fill out AutograderBuddy!");
+       char[] charArray = input.toCharArray();
+        StringBuilder result = new StringBuilder();
+        for (char c : charArray) {
+            if (Character.isDigit(c)) {
+                result.append(c);
+            }
+        }
+        return new World(80, 40, Long.parseLong(result.toString())).ourWorld;
     }
 
 

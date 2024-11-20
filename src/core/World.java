@@ -8,12 +8,12 @@ import java.util.*;
 
 public class World {
     TETile[][] ourWorld;
+    ArrayList<Node> rooms;
     Random r;
     int WIDTH;
     int HEIGHT;
     int total;
     int occupied;
-    ArrayList<Node> rooms;
 
     public World(int width, int height, long seed) {
         WIDTH = width;
@@ -39,7 +39,7 @@ public class World {
      * Use r.nextInt to choose which place we want to create a new room
      */
     private void generateRooms() {
-        while (occupied < total / 1.25) {
+        while (occupied < total / 2) {
             generateOneRoom();
         }
     }
@@ -59,16 +59,14 @@ public class World {
                     ourWorld[x + i][y + j] = Tileset.FLOOR;
                 }
             }
-            Node curr = new Node(x + 1, y + 1);
-            rooms.add(curr);
+            rooms.add(new Node(x + 1, y + 1));
+            occupied += roomX * roomY;
         }
-        occupied += (roomX - 2) * (roomY - 2);
     }
 
-    public static ArrayList<Edge> createPathways(ArrayList<Node> rooms) {
+    private static ArrayList<Edge> createPathways(ArrayList<Node> rooms) {
         ArrayList<Edge> edges = new ArrayList<>();
         int numRooms = rooms.size();
-
         // Generate all possible edges
         for (int i = 0; i < numRooms; i++) {
             for (int j = i + 1; j < numRooms; j++) {
@@ -79,37 +77,23 @@ public class World {
         // Sort edges by weight (distance)
         Collections.sort(edges, Comparator.comparingDouble(e -> e.weight));
         // Use a simple Union-Find structure to avoid cycles
-        int[] parent = new int[numRooms];
-        for (int i = 0; i < numRooms; i++) {
-            parent[i] = i;
-        }
+        WeightedQuickUnionUF roomKeys = new WeightedQuickUnionUF(numRooms);
         ArrayList<Edge> pathways = new ArrayList<>();
         for (Edge edge : edges) {
-            int root1 = find(parent, edge.room1);
-            int root2 = find(parent, edge.room2);
-
-            if (root1 != root2) {
+            if (!roomKeys.connected(edge.room1, edge.room2)) {
                 pathways.add(edge);
-                parent[root1] = root2;
+                roomKeys.union(edge.room1, edge.room2);
             }
-            if (pathways.size() == numRooms - 1) break; // MST is complete
+            if (pathways.size() == numRooms - 1) {
+                break; // MST is complete
+            }
         }
         return pathways;
     }
 
-    // Find method for Union-Find
-    public static int find(int[] parent, int i) {
-        if (parent[i] != i) {
-            parent[i] = find(parent, parent[i]);
-        }
-        return parent[i];
-    }
-
-
     private void generatePath(List<Edge> edges) {
         for (Edge edge : edges) {
             List<Node> path = aStarPath(rooms.get(edge.room1).x, rooms.get(edge.room1).y, rooms.get(edge.room2).x, rooms.get(edge.room2).y);
-            if (path != null) {
                 for (Node node : path) {
                     if (ourWorld[node.x][node.y] != Tileset.FLOOR) {
                         ourWorld[node.x][node.y] = Tileset.FLOOR;
@@ -125,13 +109,12 @@ public class World {
                         if (ourWorld[node.x][node.y - 1] != Tileset.FLOOR) {
                             ourWorld[node.x][node.y - 1] = Tileset.WALL;
                         }
-                    }
                 }
             }
         }
     }
 
-    public List<Node> aStarPath(int startX, int startY, int goalX, int goalY) {
+    private List<Node> aStarPath(int startX, int startY, int goalX, int goalY) {
         Node[][] nodes = new Node[WIDTH][HEIGHT];
         for (int x = 0; x < WIDTH; x++) {
             for (int y = 0; y < HEIGHT; y++) {
@@ -155,7 +138,7 @@ public class World {
             }
             closedList.add(current);
             for (Node neighbor : getNeighbors(nodes, current)) {
-                if (closedList.contains(neighbor) || !isWalkable(neighbor.x, neighbor.y)) {
+                if (closedList.contains(neighbor)) {
                     continue;
                 }
                 double tentativeG = current.g + 1; // Assuming uniform cost
@@ -179,13 +162,12 @@ public class World {
         for (int[] dir : directions) {
             int newX = node.x + dir[0];
             int newY = node.y + dir[1];
-            if (newX >= 0 && newX < WIDTH && newY >= 0 && newY < HEIGHT) {
+            if (isWalkable(newX, newY)) {
                 neighbors.add(nodes[newX][newY]);
             }
         }
         return neighbors;
     }
-
     private List<Node> reconstructPath(Node current) {
         List<Node> path = new ArrayList<>();
         while (current != null) {
