@@ -15,7 +15,7 @@ public class Main {
 
         TERenderer ter = new TERenderer();
         ter.initialize(WIDTH, HEIGHT);
-        TETile[][] world = new World(WIDTH, HEIGHT, 9175175453107860151L).ourWorld;
+        TETile[][] world = new World(WIDTH, HEIGHT, 7556853584345424963L).ourWorld;
         ter.renderFrame(world);
     }
 }

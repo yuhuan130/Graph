@@ -13,18 +13,19 @@ public class World {
     int HEIGHT;
     int total;
     int occupied;
-    Queue<Node> vertices;
+    ArrayList<Node> rooms;
 
     public World(int width, int height, long seed) {
         WIDTH = width;
         HEIGHT = height;
         ourWorld = new TETile[WIDTH][HEIGHT];
         r = new Random(seed);
-        vertices = new PriorityQueue<>();
+        rooms = new ArrayList<>();
         occupied = 0;
         total = WIDTH * HEIGHT;
         fillEmpty();
         generateRooms();
+        generatePath(createPathways(rooms));
     }
 
     private void fillEmpty() {
@@ -38,7 +39,7 @@ public class World {
      * Use r.nextInt to choose which place we want to create a new room
      */
     private void generateRooms() {
-        while (occupied < total / 2) {
+        while (occupied < total / 1.25) {
             generateOneRoom();
         }
     }
@@ -59,27 +60,55 @@ public class World {
                 }
             }
             Node curr = new Node(x + 1, y + 1);
-            generatePath(curr);
-            vertices.add(curr);
+            rooms.add(curr);
         }
         occupied += (roomX - 2) * (roomY - 2);
     }
-    /**
-     *
-     */
-    private int roomLength() {
-        int length = Math.floorMod(r.nextInt(), 10);
-        while (length > 10 || length < 6) {
-            length = Math.floorMod(r.nextInt(), 10);
+
+    public static ArrayList<Edge> createPathways(ArrayList<Node> rooms) {
+        ArrayList<Edge> edges = new ArrayList<>();
+        int numRooms = rooms.size();
+
+        // Generate all possible edges
+        for (int i = 0; i < numRooms; i++) {
+            for (int j = i + 1; j < numRooms; j++) {
+                double distance = rooms.get(i).distanceTo(rooms.get(j));
+                edges.add(new Edge(i, j, distance));
+            }
         }
-        return length;
+        // Sort edges by weight (distance)
+        Collections.sort(edges, Comparator.comparingDouble(e -> e.weight));
+        // Use a simple Union-Find structure to avoid cycles
+        int[] parent = new int[numRooms];
+        for (int i = 0; i < numRooms; i++) {
+            parent[i] = i;
+        }
+        ArrayList<Edge> pathways = new ArrayList<>();
+        for (Edge edge : edges) {
+            int root1 = find(parent, edge.room1);
+            int root2 = find(parent, edge.room2);
+
+            if (root1 != root2) {
+                pathways.add(edge);
+                parent[root1] = root2;
+            }
+            if (pathways.size() == numRooms - 1) break; // MST is complete
+        }
+        return pathways;
+    }
+
+    // Find method for Union-Find
+    public static int find(int[] parent, int i) {
+        if (parent[i] != i) {
+            parent[i] = find(parent, parent[i]);
+        }
+        return parent[i];
     }
 
 
-    private void generatePath(Node curr) {
-        if (!vertices.isEmpty()) {
-            Node prev = vertices.poll();
-            List<Node> path = aStarPath(prev.x, prev.y, curr.x, curr.y);
+    private void generatePath(List<Edge> edges) {
+        for (Edge edge : edges) {
+            List<Node> path = aStarPath(rooms.get(edge.room1).x, rooms.get(edge.room1).y, rooms.get(edge.room2).x, rooms.get(edge.room2).y);
             if (path != null) {
                 for (Node node : path) {
                     if (ourWorld[node.x][node.y] != Tileset.FLOOR) {
@@ -98,8 +127,6 @@ public class World {
                         }
                     }
                 }
-            } else {
-                System.out.println("No path found between (" + prev.x + ", " + prev.y + ") and (" + curr.x + ", " + curr.y + ")");
             }
         }
     }
@@ -181,6 +208,13 @@ public class World {
         } else {
             return false;
         }
+    }
+    private int roomLength() {
+        int length = Math.floorMod(r.nextInt(), 10);
+        while (length > 10 || length < 6) {
+            length = Math.floorMod(r.nextInt(), 10);
+        }
+        return length;
     }
     private double heuristic(Node a, Node b) {
         return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
