@@ -44,8 +44,8 @@ public class World {
         }
     }
     private void generateOneRoom() {
-        int x = Math.floorMod(r.nextInt(), WIDTH);
-        int y = Math.floorMod(r.nextInt(), HEIGHT);
+        int x = r.nextInt(WIDTH);
+        int y = r.nextInt(HEIGHT);
         int roomX = roomLength();
         int roomY = roomLength();
         if (valid(x, y, roomX, roomY)) {
@@ -141,7 +141,7 @@ public class World {
                 if (closedList.contains(neighbor)) {
                     continue;
                 }
-                double tentativeG = current.g + 1; // Assuming uniform cost
+                double tentativeG = current.g + 1;
                 if (tentativeG < neighbor.g) {
                     neighbor.parent = current;
                     neighbor.g = tentativeG;
@@ -192,11 +192,7 @@ public class World {
         }
     }
     private int roomLength() {
-        int length = Math.floorMod(r.nextInt(), 10);
-        while (length > 10 || length < 6) {
-            length = Math.floorMod(r.nextInt(), 10);
-        }
-        return length;
+        return r.nextInt(5) + 6;
     }
     private double heuristic(Node a, Node b) {
         return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -205,3 +201,4 @@ public class World {
         return (x != 0 && y != 0 && y != HEIGHT && x != WIDTH);
     }
 }
+
