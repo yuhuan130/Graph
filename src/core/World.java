@@ -1,6 +1,5 @@
 package core;
 
-import edu.princeton.cs.algs4.WeightedQuickUnionUF;
 import tileengine.TETile;
 import tileengine.Tileset;
 
@@ -25,7 +24,7 @@ public class World {
         total = WIDTH * HEIGHT;
         fillEmpty();
         generateRooms();
-        generatePath(createPathways(rooms));
+        generatePath(Edge.createPathways(rooms));
     }
 
     private void fillEmpty() {
@@ -35,14 +34,13 @@ public class World {
             }
         }
     }
-    /**
-     * Use r.nextInt to choose which place we want to create a new room
-     */
+
     private void generateRooms() {
         while (occupied < total / 2) {
             generateOneRoom();
         }
     }
+
     private void generateOneRoom() {
         int x = r.nextInt(WIDTH);
         int y = r.nextInt(HEIGHT);
@@ -64,36 +62,10 @@ public class World {
         }
     }
 
-    private static ArrayList<Edge> createPathways(ArrayList<Node> rooms) {
-        ArrayList<Edge> edges = new ArrayList<>();
-        int numRooms = rooms.size();
-        // Generate all possible edges
-        for (int i = 0; i < numRooms; i++) {
-            for (int j = i + 1; j < numRooms; j++) {
-                double distance = rooms.get(i).distanceTo(rooms.get(j));
-                edges.add(new Edge(i, j, distance));
-            }
-        }
-        // Sort edges by weight (distance)
-        Collections.sort(edges, Comparator.comparingDouble(e -> e.weight));
-        // Use a simple Union-Find structure to avoid cycles
-        WeightedQuickUnionUF roomKeys = new WeightedQuickUnionUF(numRooms);
-        ArrayList<Edge> pathways = new ArrayList<>();
-        for (Edge edge : edges) {
-            if (!roomKeys.connected(edge.room1, edge.room2)) {
-                pathways.add(edge);
-                roomKeys.union(edge.room1, edge.room2);
-            }
-            if (pathways.size() == numRooms - 1) {
-                break; // MST is complete
-            }
-        }
-        return pathways;
-    }
-
     private void generatePath(List<Edge> edges) {
+        AStar aStar = new AStar(ourWorld); // Create an instance of AStar with the current world
         for (Edge edge : edges) {
-            List<Node> path = aStarPath(rooms.get(edge.room1).x, rooms.get(edge.room1).y, rooms.get(edge.room2).x, rooms.get(edge.room2).y);
+            List<Node> path = aStar.aStarPath(rooms.get(edge.room1).x, rooms.get(edge.room1).y, rooms.get(edge.room2).x, rooms.get(edge.room2).y);
                 for (Node node : path) {
                     if (ourWorld[node.x][node.y] != Tileset.FLOOR) {
                         ourWorld[node.x][node.y] = Tileset.FLOOR;
@@ -113,70 +85,6 @@ public class World {
             }
         }
     }
-
-    private List<Node> aStarPath(int startX, int startY, int goalX, int goalY) {
-        Node[][] nodes = new Node[WIDTH][HEIGHT];
-        for (int x = 0; x < WIDTH; x++) {
-            for (int y = 0; y < HEIGHT; y++) {
-                nodes[x][y] = new Node(x, y);
-            }
-        }
-        Node startNode = nodes[startX][startY];
-        Node goalNode = nodes[goalX][goalY];
-        PriorityQueue<Node> openList = new PriorityQueue<>();
-        Set<Node> closedList = new HashSet<>();
-
-        startNode.g = 0;
-        startNode.h = heuristic(startNode, goalNode);
-        startNode.f = startNode.g + startNode.h;
-        openList.add(startNode);
-
-        while (!openList.isEmpty()) {
-            Node current = openList.poll();
-            if (current.x == goalX && current.y == goalY) {
-                return reconstructPath(current);
-            }
-            closedList.add(current);
-            for (Node neighbor : getNeighbors(nodes, current)) {
-                if (closedList.contains(neighbor)) {
-                    continue;
-                }
-                double tentativeG = current.g + 1;
-                if (tentativeG < neighbor.g) {
-                    neighbor.parent = current;
-                    neighbor.g = tentativeG;
-                    neighbor.h = heuristic(neighbor, goalNode);
-                    neighbor.f = neighbor.g + neighbor.h;
-                    if (!openList.contains(neighbor)) {
-                        openList.add(neighbor);
-                    }
-                }
-            }
-        }
-        return null;
-    }
-    private List<Node> getNeighbors(Node[][] nodes, Node node) {
-        List<Node> neighbors = new ArrayList<>();
-        int[][] directions = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}; // Up, right, down, left
-
-        for (int[] dir : directions) {
-            int newX = node.x + dir[0];
-            int newY = node.y + dir[1];
-            if (isWalkable(newX, newY)) {
-                neighbors.add(nodes[newX][newY]);
-            }
-        }
-        return neighbors;
-    }
-    private List<Node> reconstructPath(Node current) {
-        List<Node> path = new ArrayList<>();
-        while (current != null) {
-            path.add(current);
-            current = current.parent;
-        }
-        Collections.reverse(path);
-        return path;
-    }
     private boolean valid(int x, int y , int roomX, int roomY) {
         if (x + roomX <= WIDTH && y + roomY <= HEIGHT) {
             for (int i = 0; i < roomX; i++) {
@@ -193,12 +101,6 @@ public class World {
     }
     private int roomLength() {
         return r.nextInt(5) + 6;
-    }
-    private double heuristic(Node a, Node b) {
-        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    }
-    private boolean isWalkable(int x, int y) {
-        return (x != 0 && y != 0 && y != HEIGHT && x != WIDTH);
     }
 }
 
