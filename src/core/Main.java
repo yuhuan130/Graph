@@ -3,6 +3,7 @@ package core;
 import tileengine.TERenderer;
 import tileengine.TETile;
 import edu.princeton.cs.algs4.StdDraw;
+import tileengine.Tileset;
 
 
 import java.util.Random;
@@ -15,7 +16,7 @@ public class Main {
     static TERenderer ter = new TERenderer();;
     static Random r = new Random();
     static Avatar avt = null;
-
+    static Enemy enm = null;
 
 
     public static void main(String[] args) {
@@ -32,6 +33,7 @@ public class Main {
                 }
                 if (avt != null) {
                     avt.detectMove(input);
+                    enm.chase();
                     ter.renderFrame(world);
                 }
             }
@@ -40,10 +42,11 @@ public class Main {
     }
 
     public static void createWorld() {
-        ter.initialize(Main.WIDTH, Main.HEIGHT);
-        World backEnd = new World(Main.WIDTH, Main.HEIGHT, r.nextInt());
+        ter.initialize(WIDTH, HEIGHT);
+        World backEnd = new World(WIDTH, HEIGHT, r.nextInt());
         world = backEnd.ourWorld;
         avt = new Avatar(backEnd);
+        enm = new Enemy(backEnd, avt);
         ter.renderFrame(world);
     }
 }

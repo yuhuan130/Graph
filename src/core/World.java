@@ -63,7 +63,7 @@ public class World {
     }
 
     private void generatePath(List<Edge> edges) {
-        AStar aStar = new AStar(ourWorld); // Create an instance of AStar with the current world
+        AStar aStar = new AStar(ourWorld, false); // Create an instance of AStar with the current world
         for (Edge edge : edges) {
             List<Node> path = aStar.aStarPath(rooms.get(edge.room1).x, rooms.get(edge.room1).y, rooms.get(edge.room2).x, rooms.get(edge.room2).y);
                 for (Node node : path) {

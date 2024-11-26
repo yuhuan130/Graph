@@ -1,16 +1,21 @@
 package core;
 
 import tileengine.TETile;
+import tileengine.Tileset;
 
 import java.util.*;
 
 public class AStar {
     private final int WIDTH;
     private final int HEIGHT;
+    private TETile[][] world;
+    private boolean enemy;
 
-    public AStar(TETile[][] world) {
+    public AStar(TETile[][] world, boolean enemy) {
         this.WIDTH = world.length;
         this.HEIGHT = world[0].length;
+        this.world = world;
+        this.enemy = enemy;
     }
 
     public List<Node> aStarPath(int startX, int startY, int goalX, int goalY) {
@@ -69,7 +74,9 @@ public class AStar {
         for (int[] dir : directions) {
             int newX = node.x + dir[0];
             int newY = node.y + dir[1];
-            if (isWalkable(newX, newY)) {
+            if (enemy && enemyIsWalkable(newX, newY)) {
+                neighbors.add(nodes[newX][newY]);
+            } else if (!enemy && isWalkable(newX, newY)) {
                 neighbors.add(nodes[newX][newY]);
             }
         }
@@ -89,7 +96,11 @@ public class AStar {
         return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
     }
     private boolean isWalkable(int x, int y) {
-        return (x != 0 && y != 0 && y != HEIGHT && x != WIDTH);
+        return (x != 0 && y != 0 && y != HEIGHT - 1 && x != WIDTH - 1);
+    }
+    private boolean enemyIsWalkable(int x, int y) {
+        return (world[x][y] == Tileset.FLOOR || world[x][y] == Tileset.AVATAR || world[x][y] == Tileset.UNLOCKED_DOOR);
+//        x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT &&
     }
 }
 
