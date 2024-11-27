@@ -1,6 +1,6 @@
 package core;
 
-class Node implements Comparable<Node> {
+class Node {
     int x, y;
     double g, h, f;
     Node parent;
@@ -12,11 +12,6 @@ class Node implements Comparable<Node> {
         this.h = 0;
         this.f = Double.POSITIVE_INFINITY;
         this.parent = null;
-    }
-
-    @Override
-    public int compareTo(Node other) {
-        return Double.compare(this.f, other.f);
     }
 
     double distanceTo(Node other) {
