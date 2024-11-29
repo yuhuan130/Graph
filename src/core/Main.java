@@ -5,7 +5,6 @@ import tileengine.TETile;
 import edu.princeton.cs.algs4.StdDraw;
 import tileengine.Tileset;
 
-
 import java.util.Random;
 
 public class Main {
@@ -13,32 +12,158 @@ public class Main {
     public static final int WIDTH = 90;
     public static final int HEIGHT = 45;
     static TETile[][] world;
-    static TERenderer ter = new TERenderer();;
+    static TERenderer ter = new TERenderer();
     static Random r = new Random();
     static Avatar avt = null;
-    static Enemy enm = null;
+    //    static Enemy enm = null;
+    static boolean lineOfSightActive = false;
 
+    // Music player instance
+    static MusicPlayer musicPlayer;
 
     public static void main(String[] args) {
+        musicPlayer = new MusicPlayer("src/resources/music/menu_music.wav");
+        musicPlayer.playLoop();
+
         MainMenu.displayMainMenu();
+
         while (true) {
             if (StdDraw.hasNextKeyTyped()) {
                 char input = StdDraw.nextKeyTyped();
-                if (input == 'N' || input == 'n') {
-                    createWorld();
-                } else if (input == 'L' || input == 'l') {
 
+                if (input == 'N' || input == 'n') {
+                    MainMenu.displayEnterSeed();
+                    processSeedInput();
+                } else if (input == 'L' || input == 'l') {
+                    MainMenu.displayWorld();
                 } else if (input == 'Q' || input == 'q') {
                     System.exit(0);
+                } else if (input == 'V' || input == 'v') {
+                    lineOfSightActive = !lineOfSightActive;
                 }
-                if (avt != null) {
+
+                if (avt != null && world != null) { // Game is in progress
                     avt.detectMove(input);
-                    enm.chase();
-                    ter.renderFrame(world);
+                    // enm.chase();
+                    if (lineOfSightActive) {
+                        renderWithLineOfSight();
+                    } else {
+                        ter.renderFrame(world);
+                    }
+                } else { // main menu input handler
+                    if (input == 'N' || input == 'n') {
+                        resetToMainMenu();
+                    } else if (input == 'L' || input == 'l') {
+                        MainMenu.displayWorld();
+                    } else if (input == 'Q' || input == 'q') {
+                        System.exit(0);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void resetToMainMenu() {
+        // Clear current game state
+        world = null;
+        avt = null;
+        // enm = null;
+        lineOfSightActive = false;
+
+        if (!musicPlayer.isPlaying()) {
+            musicPlayer.playLoop();
+        }
+
+        MainMenu.displayMainMenu();
+    }
+
+    private static void processSeedInput() {
+        StringBuilder seedBuilder = new StringBuilder();
+
+        while (true) {
+            if (StdDraw.hasNextKeyTyped()) {
+                char input = StdDraw.nextKeyTyped();
+
+                if (Character.isDigit(input)) {
+                    seedBuilder.append(input);
+
+                    StdDraw.clear(StdDraw.BLACK);
+                    StdDraw.text(0.5, 0.8, "Enter a seed followed by S");
+                    StdDraw.text(0.5, 0.6, "Seed: " + seedBuilder.toString());
+                    StdDraw.show();
+                }
+
+                else if (input == 'S' || input == 's') {
+                    long seed = Long.parseLong(seedBuilder.toString());
+                    createWorldWithSeed(seed);
+                    musicPlayer.stop();
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void renderWithLineOfSight() {
+        if (world == null) {
+            System.out.println("World is not initialized!");
+            return;
+        }
+
+        int avatarX = avt.coOrdX;
+        int avatarY = avt.coOrdY;
+        int radius = 5;
+
+        for (int x = 0; x < WIDTH; x++) {
+            for (int y = 0; y < HEIGHT; y++) {
+                if (world[x][y] == null) {
+                    StdDraw.setPenColor(StdDraw.BLACK);
+                    StdDraw.filledSquare(x + 0.5, y + 0.5, 0.5);
+                    continue;
+                }
+
+                if (isVisible(x, y, avatarX, avatarY, radius)) {
+                    String filepath = world[x][y].getFilepath();
+                    if (filepath != null) {
+                        StdDraw.picture(x + 0.5, y + 0.5, filepath);
+                    } else {
+                        world[x][y].draw(x, y);
+                    }
+                } else {
+                    StdDraw.setPenColor(StdDraw.BLACK);
+                    StdDraw.filledSquare(x + 0.5, y + 0.5, 0.5);
                 }
             }
         }
 
+        StdDraw.show();
+    }
+
+    private static boolean isVisible(int x, int y, int avatarX, int avatarY, int radius) {
+        int dx = x - avatarX;
+        int dy = y - avatarY;
+        if (Math.sqrt(dx * dx + dy * dy) > radius) {
+            return false; //if it is outside the radius
+        }
+
+        int steps = Math.max(Math.abs(dx), Math.abs(dy));
+        for (int i = 1; i <= steps; i++) {
+            int stepX = avatarX + dx * i / steps;
+            int stepY = avatarY + dy * i / steps;
+            if (world[stepX][stepY].equals(Tileset.WALL)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void createWorldWithSeed(long seed) {
+        ter.initialize(WIDTH, HEIGHT);
+        World backEnd = new World(WIDTH, HEIGHT, (int) seed);
+        world = backEnd.ourWorld;
+        avt = new Avatar(backEnd);
+        // enm = new Enemy(backEnd, avt);
+        ter.renderFrame(world);
     }
 
     public static void createWorld() {
@@ -46,7 +171,7 @@ public class Main {
         World backEnd = new World(WIDTH, HEIGHT, r.nextInt());
         world = backEnd.ourWorld;
         avt = new Avatar(backEnd);
-        enm = new Enemy(backEnd, avt);
+        // enm = new Enemy(backEnd, avt);
         ter.renderFrame(world);
     }
 }
