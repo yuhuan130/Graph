@@ -24,16 +24,17 @@ public class Main {
     public static void main(String[] args) {
         musicPlayer = new MusicPlayer("src/resources/music/menu_music.wav");
         musicPlayer.playLoop();
-
+        int i = 0;
         MainMenu.displayMainMenu();
 
         while (true) {
             if (StdDraw.hasNextKeyTyped()) {
                 char input = StdDraw.nextKeyTyped();
 
-                if (input == 'N' || input == 'n') {
+                if ((input == 'N' || input == 'n') && i < 1) {
                     MainMenu.displayEnterSeed();
                     processSeedInput();
+                    i += 1;
                 } else if (input == 'L' || input == 'l') {
                     MainMenu.displayWorld();
                 } else if (input == 'Q' || input == 'q') {
@@ -166,12 +167,20 @@ public class Main {
         ter.renderFrame(world);
     }
 
-    public static void createWorld() {
+    private static String saveFile() {
+        return null;
+    }
+
+    private static String loadFile() {
+            return null;
+    }
+
+    /*public static void createWorld() {
         ter.initialize(WIDTH, HEIGHT);
         World backEnd = new World(WIDTH, HEIGHT, r.nextInt());
         world = backEnd.ourWorld;
         avt = new Avatar(backEnd);
         // enm = new Enemy(backEnd, avt);
         ter.renderFrame(world);
-    }
+    }*/
 }
