@@ -4,6 +4,7 @@ import tileengine.TERenderer;
 import tileengine.TETile;
 import edu.princeton.cs.algs4.StdDraw;
 import tileengine.Tileset;
+import utils.FileUtils;
 
 import java.util.Random;
 
@@ -17,6 +18,7 @@ public class Main {
     static Avatar avt = null;
     //    static Enemy enm = null;
     static boolean lineOfSightActive = false;
+    static final String SAVE_FILE = "src/save.txt";
 
     // Music player instance
     static MusicPlayer musicPlayer;
@@ -36,7 +38,7 @@ public class Main {
                     processSeedInput();
                     i += 1;
                 } else if (input == 'L' || input == 'l') {
-                    MainMenu.displayWorld();
+                    saveBoard();
                 } else if (input == 'Q' || input == 'q') {
                     System.exit(0);
                 } else if (input == 'V' || input == 'v') {
@@ -169,6 +171,35 @@ public class Main {
 
     private static String saveFile() {
         return null;
+    }
+
+    /**
+     * Nothing: 0
+     * Floor: 1
+     * Wall: 2
+     * Avatar: 3
+     */
+    public static void saveBoard() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(WIDTH);
+        sb.append(" ");
+        sb.append(HEIGHT);
+        sb.append("\n");
+        for (int j = HEIGHT - 1; j > -1; j--) {
+            for (int i = 0; i < WIDTH; i++) {
+                if (world[i][j] == Tileset.NOTHING) {
+                    sb.append(0);
+                } else if (world[i][j] == Tileset.FLOOR) {
+                    sb.append(1);
+                } else if (world[i][j] == Tileset.WALL) {
+                    sb.append(2);
+                } else if (world[i][j] == Tileset.AVATAR) {
+                    sb.append(3);
+                }
+            }
+            sb.append("\n");
+        }
+        FileUtils.writeFile(SAVE_FILE, sb.toString());
     }
 
     private static String loadFile() {
