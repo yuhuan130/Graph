@@ -38,7 +38,7 @@ public class Main {
                     processSeedInput();
                     i += 1;
                 } else if (input == 'L' || input == 'l') {
-                    saveBoard();
+                    loadFile();
                 } else if (input == 'Q' || input == 'q') {
                     System.exit(0);
                 } else if (input == 'V' || input == 'v') {
@@ -202,8 +202,45 @@ public class Main {
         FileUtils.writeFile(SAVE_FILE, sb.toString());
     }
 
-    private static String loadFile() {
-            return null;
+    private static void loadFile() {
+        // Read the saved file
+        if (!FileUtils.fileExists(SAVE_FILE)) {
+            throw new RuntimeException("Save file does not exist!");
+        }
+        String savedData = FileUtils.readFile(SAVE_FILE);
+
+        // Split the contents into lines
+        String[] lines = savedData.split("\n");
+
+        // First line contains the WIDTH and HEIGHT
+        String[] dimensions = lines[0].split(" ");
+        int width = Integer.parseInt(dimensions[0]);
+        int height = Integer.parseInt(dimensions[1]);
+
+        // Check if dimensions match
+        if (width != WIDTH || height != HEIGHT) {
+            throw new RuntimeException("Loaded dimensions do not match the current world dimensions!");
+        }
+
+        // Initialize the world based on saved data
+        world = new TETile[WIDTH][HEIGHT];
+        for (int j = HEIGHT - 1, lineIndex = 1; j >= 0; j--, lineIndex++) {
+            String line = lines[lineIndex];
+            for (int i = 0; i < WIDTH; i++) {
+                char tileCode = line.charAt(i);
+                if (tileCode == '0') {
+                    world[i][j] = Tileset.NOTHING;
+                } else if (tileCode == '1') {
+                    world[i][j] = Tileset.FLOOR;
+                } else if (tileCode == '2') {
+                    world[i][j] = Tileset.WALL;
+                } else if (tileCode == '3') {
+                    world[i][j] = Tileset.AVATAR;
+                } else {
+                    throw new RuntimeException("Unexpected tile code: " + tileCode);
+                }
+            }
+        }
     }
 
     /*public static void createWorld() {
