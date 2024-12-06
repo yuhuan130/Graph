@@ -1,6 +1,7 @@
 package core;
 
 import tileengine.Tileset;
+import java.io.*;
 
 public class Avatar {
     World world;
@@ -65,4 +66,3 @@ public class Avatar {
         return false;
     }
 }
-
