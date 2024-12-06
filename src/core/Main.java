@@ -6,6 +6,9 @@ import edu.princeton.cs.algs4.StdDraw;
 import tileengine.Tileset;
 import utils.FileUtils;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.Random;
 
 public class Main {
@@ -16,7 +19,6 @@ public class Main {
     static TERenderer ter = new TERenderer();
     static Random r = new Random();
     static Avatar avt = null;
-    //    static Enemy enm = null;
     static boolean lineOfSightActive = false;
     static final String SAVE_FILE = "src/save.txt";
 
@@ -38,7 +40,7 @@ public class Main {
                     processSeedInput();
                     i += 1;
                 } else if (input == 'L' || input == 'l') {
-                    saveBoard();
+                    saveBoard(); // Save current game state
                 } else if (input == 'Q' || input == 'q') {
                     System.exit(0);
                 } else if (input == 'V' || input == 'v') {
@@ -47,13 +49,12 @@ public class Main {
 
                 if (avt != null && world != null) { // Game is in progress
                     avt.detectMove(input);
-                    // enm.chase();
                     if (lineOfSightActive) {
                         renderWithLineOfSight();
                     } else {
                         ter.renderFrame(world);
                     }
-                } else { // main menu input handler
+                } else { // Main menu input handler
                     if (input == 'N' || input == 'n') {
                         resetToMainMenu();
                     } else if (input == 'L' || input == 'l') {
@@ -70,7 +71,6 @@ public class Main {
         // Clear current game state
         world = null;
         avt = null;
-        // enm = null;
         lineOfSightActive = false;
 
         if (!musicPlayer.isPlaying()) {
@@ -94,9 +94,7 @@ public class Main {
                     StdDraw.text(0.5, 0.8, "Enter a seed followed by S");
                     StdDraw.text(0.5, 0.6, "Seed: " + seedBuilder.toString());
                     StdDraw.show();
-                }
-
-                else if (input == 'S' || input == 's') {
+                } else if (input == 'S' || input == 's') {
                     long seed = Long.parseLong(seedBuilder.toString());
                     createWorldWithSeed(seed);
                     musicPlayer.stop();
@@ -165,26 +163,26 @@ public class Main {
         World backEnd = new World(WIDTH, HEIGHT, (int) seed);
         world = backEnd.ourWorld;
         avt = new Avatar(backEnd);
-        // enm = new Enemy(backEnd, avt);
         ter.renderFrame(world);
     }
 
-    private static String saveFile() {
-        return null;
-    }
-
-    /**
-     * Nothing: 0
-     * Floor: 1
-     * Wall: 2
-     * Avatar: 3
-     */
     public static void saveBoard() {
+        // Prepare the save data as a StringBuilder
         StringBuilder sb = new StringBuilder();
+
+        // Save the width and height of the world
         sb.append(WIDTH);
         sb.append(" ");
         sb.append(HEIGHT);
         sb.append("\n");
+
+        // Save the current avatar's position (coOrdX, coOrdY)
+        sb.append(avt.coOrdX);
+        sb.append(" ");
+        sb.append(avt.coOrdY);
+        sb.append("\n");
+
+        // Save the world state (tile types)
         for (int j = HEIGHT - 1; j > -1; j--) {
             for (int i = 0; i < WIDTH; i++) {
                 if (world[i][j] == Tileset.NOTHING) {
@@ -199,19 +197,28 @@ public class Main {
             }
             sb.append("\n");
         }
+
+        // Write the save data to the save file (overwrite)
         FileUtils.writeFile(SAVE_FILE, sb.toString());
     }
 
-    private static String loadFile() {
-            return null;
-    }
+    // Method to display the contents of save.txt
+    private static void displaySaveFileContents() {
+        try (BufferedReader reader = new BufferedReader(new FileReader(SAVE_FILE))) {
+            String line;
+            StdDraw.clear(StdDraw.BLACK); // Clear the screen
+            int yPos = 0; // Start at the top of the screen
+            StdDraw.setPenColor(StdDraw.WHITE);
 
-    /*public static void createWorld() {
-        ter.initialize(WIDTH, HEIGHT);
-        World backEnd = new World(WIDTH, HEIGHT, r.nextInt());
-        world = backEnd.ourWorld;
-        avt = new Avatar(backEnd);
-        // enm = new Enemy(backEnd, avt);
-        ter.renderFrame(world);
-    }*/
+            while ((line = reader.readLine()) != null) {
+                StdDraw.text(0.5, 0.8 - (yPos * 0.05), line); // Adjust y position for each line
+                yPos++;
+            }
+            StdDraw.show(); // Display the content
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 }
+
+
