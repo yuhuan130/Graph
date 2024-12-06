@@ -167,7 +167,6 @@ public class Main {
     }
 
     public static void saveBoard() {
-        // Prepare the save data as a StringBuilder
         StringBuilder sb = new StringBuilder();
 
         // Save the width and height of the world
@@ -198,23 +197,22 @@ public class Main {
             sb.append("\n");
         }
 
-        // Write the save data to the save file (overwrite)
         FileUtils.writeFile(SAVE_FILE, sb.toString());
     }
 
-    // Method to display the contents of save.txt
+
     private static void displaySaveFileContents() {
         try (BufferedReader reader = new BufferedReader(new FileReader(SAVE_FILE))) {
             String line;
-            StdDraw.clear(StdDraw.BLACK); // Clear the screen
-            int yPos = 0; // Start at the top of the screen
+            StdDraw.clear(StdDraw.BLACK);
+            int yPos = 0;
             StdDraw.setPenColor(StdDraw.WHITE);
 
             while ((line = reader.readLine()) != null) {
                 StdDraw.text(0.5, 0.8 - (yPos * 0.05), line); // Adjust y position for each line
                 yPos++;
             }
-            StdDraw.show(); // Display the content
+            StdDraw.show();
         } catch (IOException e) {
             e.printStackTrace();
         }
