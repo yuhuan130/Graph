@@ -23,24 +23,33 @@ public class Main {
         musicPlayer = new MusicPlayer("src/resources/music/menu_music.wav");
         musicPlayer.playLoop();
         int i = 0;
+        char prev = 'x';
         MainMenu.displayMainMenu();
 
         while (true) {
-            if (StdDraw.hasNextKeyTyped()) {
+
+            if (StdDraw.hasNextKeyTyped() && i < 1) {
                 char input = StdDraw.nextKeyTyped();
-                if ((input == 'N' || input == 'n') && i < 1) {
+                if (input == 'N' || input == 'n') {
                     MainMenu.displayEnterSeed();
                     processSeedInput();
                     i += 1;
                 } else if (input == 'L' || input == 'l') {
                     loadGame();
-                } else if (input == 'Q' || input == 'q' || input == ':') {
-                    saveGame();
+                    i += 1;
+                } else if (input == 'Q' || input == 'q') {
                     System.exit(0);
-                } else if (input == 'V' || input == 'v') {
-                    lineOfSightActive = !lineOfSightActive;
                 }
 
+            } else if (StdDraw.hasNextKeyTyped()) {
+                char input = StdDraw.nextKeyTyped();
+                if (prev == ':' && (input == 'Q' || input == 'q')) {
+                    saveGame();
+                    System.exit(0);
+                }
+                if (input == 'V' || input == 'v') {
+                    lineOfSightActive = !lineOfSightActive;
+                }
                 if (avt != null && world != null) {
                     avt.detectMove(input);
                     if (lineOfSightActive) {
@@ -48,16 +57,8 @@ public class Main {
                     } else {
                         ter.renderFrame(world);
                     }
-                } else {
-                    if (input == 'N' || input == 'n') {
-                        resetToMainMenu();
-                    } else if (input == 'L' || input == 'l') {
-                        MainMenu.displayWorld();
-                    } else if (input == 'Q' || input == 'q') {
-                        saveGame();
-                        System.exit(0);
-                    }
                 }
+                prev = input;
             }
         }
     }
